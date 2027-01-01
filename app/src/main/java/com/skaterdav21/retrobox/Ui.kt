@@ -301,6 +301,7 @@ fun Guide(c: TvController, nowMs: Long) {
             val chCol = 200.dp
             val lineW = maxWidth - chCol
             val perSec: Dp = lineW / WINDOW.toFloat()
+            val areaH = maxHeight
             Column {
                 // time header
                 Row(Modifier.height(30.dp)) {
@@ -321,7 +322,7 @@ fun Guide(c: TvController, nowMs: Long) {
                     }
                 }
                 val rowH = 58.dp
-                val visible = ((maxHeight - 30.dp) / rowH).toInt().coerceAtLeast(3)
+                val visible = ((areaH - 30.dp) / rowH).toInt().coerceAtLeast(3)
                 val first = (c.guideRow - visible / 2).coerceIn(0, (c.guide.size - visible).coerceAtLeast(0))
                 c.guide.drop(first).take(visible).forEachIndexed { i, ch ->
                     val row = first + i
