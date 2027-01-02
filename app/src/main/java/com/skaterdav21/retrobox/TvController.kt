@@ -23,8 +23,10 @@ enum class Overlay { None, Guide, Settings }
 class TvController(private val ctx: Context, private val scope: CoroutineScope) {
     val prefs = Prefs(ctx)
     val player: ExoPlayer = ExoPlayer.Builder(ctx)
-        .setRenderersFactory(DefaultRenderersFactory(ctx).setExtensionRendererMode(
-            DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER))
+        .setRenderersFactory(DefaultRenderersFactory(ctx).setEnableDecoderFallback(true))
+        // start after 1.5 s of buffer: channel surfing should feel like TV, not a download
+        .setLoadControl(androidx.media3.exoplayer.DefaultLoadControl.Builder()
+            .setBufferDurationsMs(12_000, 40_000, 1_500, 3_000).build())
         .build().apply {
             setAudioAttributes(androidx.media3.common.AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
@@ -273,6 +275,8 @@ class TvController(private val ctx: Context, private val scope: CoroutineScope) 
         intermission(tune!!)
     }
 
+    fun recover(msg: String) = standBy("Technical difficulties ($msg)", 10)
+
     fun secondsUntil(epoch: Double): Int = ((epoch * 1000 - System.currentTimeMillis()) / 1000).toInt().coerceAtLeast(0)
 
     // ------------------------------------------------------------ guide
@@ -290,7 +294,11 @@ class TvController(private val ctx: Context, private val scope: CoroutineScope) 
             runCatching { api!!.guide(4, guideStart) }.onSuccess { (_, list) ->
                 val keep = channels.map { it.slug }.toSet()
                 guide = list.filter { it.slug in keep }.sortedBy { ch -> channels.indexOfFirst { it.slug == ch.slug } }
-            }.onFailure { showToast("Couldn't load the guide") }
+            }.onFailure {
+                showToast("Couldn't load the guide. Trying again...")
+                delay(8_000)
+                if (overlay == Overlay.Guide && guide.isEmpty()) loadGuide()
+            }
         }
     }
 

@@ -12,7 +12,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        c = TvController(applicationContext, lifecycleScope)
+        // a surprise anywhere in RetroBox shows "Please Stand By" and retunes; it never closes the app
+        val guard = kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+            android.util.Log.w("RetroBox", "recovered", e)
+            if (::c.isInitialized) c.recover(e.message ?: "")
+        }
+        c = TvController(applicationContext, kotlinx.coroutines.CoroutineScope(lifecycleScope.coroutineContext +
+            kotlinx.coroutines.SupervisorJob(lifecycleScope.coroutineContext[kotlinx.coroutines.Job]) + guard))
         setContent { RetroApp(c) }
     }
 

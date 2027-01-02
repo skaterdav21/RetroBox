@@ -100,8 +100,8 @@ class Api(private val base: String) {
     private suspend fun get(path: String, method: String = "GET"): String = withContext(Dispatchers.IO) {
         val c = URL(base.trimEnd('/') + path).openConnection() as HttpURLConnection
         c.requestMethod = method
-        c.connectTimeout = 10_000
-        c.readTimeout = 45_000
+        c.connectTimeout = 8_000
+        c.readTimeout = 30_000
         c.setRequestProperty("User-Agent", "RetroBox/${BuildConfig.VERSION_NAME}")
         try {
             val code = c.responseCode
